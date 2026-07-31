@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern QR Attendance</title>
+    <!-- Include qrcode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Include html2canvas Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --success: #10b981;
+            --bg: #f0f2f5;
+            --card-bg: #ffffff;
+            --text: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 12px;
+            overflow-x: hidden;
+        }
+
+        /* --- EAGLE INTRO / SPLASH SCREEN --- */
+        #introScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1e1b4b, #312e81);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #introScreen.fade-out {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .eagle-container {
+            width: 100%;
+            max-width: 400px;
+            animation: floatEagle 2.5s ease-in-out infinite;
+        }
+
+        .eagle-icon {
+            font-size: clamp(50px, 15vw, 70px);
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+
+        .intro-title {
+            font-size: clamp(20px, 5vw, 24px);
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+            color: white;
+        }
+
+        .intro-sub {
+            font-size: clamp(12px, 3.5vw, 13px);
+            color: #c7d2fe;
+            margin-bottom: 25px;
+        }
+
+        .enter-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: background 0.3s, transform 0.2s;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+            width: 100%;
+            max-width: 220px;
+        }
+
+        .enter-btn:hover {
+            background: #4338ca;
+            transform: scale(1.05);
+        }
+
+        @keyframes floatEagle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* --- MAIN APP WRAPPER --- */
+        .main-wrapper {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 900px;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: clamp(16px, 4vw, 24px);
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            flex: 1;
+            min-width: 280px;
+            max-width: 420px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        h1 {
+            font-size: clamp(18px, 4vw, 22px);
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-bottom: 16px;
+            font-size: clamp(11px, 3vw, 13px);
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: var(--text);
+        }
+
+        input {
+            width: 100%;
+            padding: 10px 12px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        button.generate-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease;
+            margin-top: 4px;
+        }
+
+        button.generate-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* --- Result Card Styling --- */
+        .result-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            border: 2px dashed var(--border);
+            background-image: radial-gradient(var(--bg) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+
+        .result-card h3 {
+            font-size: clamp(16px, 4vw, 18px);
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* WIDER QR CODE CONTAINER */
+        #styled-qrcode {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            padding: 10px;
+            background: white;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 14px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #styled-qrcode canvas {
+            border-radius: 8px;
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        /* HTML-based center overlay so html2canvas captures it properly */
+        .qr-center-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 40px;
+            height: 40px;
+            background-color: white;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.15);
+        }
+
+        .qr-center-icon svg {
+            width: 24px;
+            height: 24px;
+            fill: #4f46e5;
+        }
+
+        .info-display {
+            width: 100%;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+            margin-top: 2px;
+        }
+
+        .info-name {
+            font-weight: 700;
+            font-size: clamp(14px, 3.5vw, 16px);
+            color: var(--primary);
+            text-transform: uppercase;
+            word-break: break-word;
+        }
+
+        .info-details {
+            font-size: clamp(11px, 3vw, 12px);
+            color: var(--text-muted);
+            margin-top: 4px;
+            word-break: break-word;
+        }
+
+        button.download-btn {
+            margin-top: 14px;
+            padding: 10px 16px;
+            background: var(--success);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            width: 100%;
+        }
+
+        button.download-btn:hover {
+            opacity: 0.9;
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 8px;
+                align-items: stretch;
+            }
+            .main-wrapper {
+                gap: 12px;
+            }
+            .card {
+                padding: 14px;
+                border-radius: 14px;
+                min-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- EAGLE INTRO SCREEN -->
+    <div id="introScreen">
+        <div class="eagle-container">
+            <div class="eagle-icon">🦅</div>
+            <div class="intro-title">KOMSAY QR PORTAL</div>
+            <p class="intro-sub">Click to open the Komsay QR Generator</p>
+            <button class="enter-btn" id="enterAppBtn">Enter Creator</button>
+        </div>
+    </div>
+
+    <!-- MAIN APP CONTENT -->
+    <div class="main-wrapper">
+        <!-- Input Form Section -->
+        <div class="card">
+            <div>
+                <h1>QR Attendance</h1>
+                <p class="subtitle">Fill in the required details to create a QR code.</p>
+            </div>
+            
+            <form id="attendanceForm">
+                <div class="form-group">
+                    <label for="studentId">Student ID / Username</label>
+                    <input type="text" id="studentId" placeholder="e.g. 24-09988" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" placeholder="DELA CRUZ, JUAN A." required>
+                </div>
+
+                <div class="form-group">
+                    <label for="course">Course</label>
+                    <input type="text" id="course" placeholder="BS Computer Science" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="year">Year</label>
+                        <input type="text" id="year" placeholder="3" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="section">Section</label>
+                        <input type="text" id="section" placeholder="A" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="generate-btn">Generate QR Code</button>
+            </form>
+        </div>
+
+        <!-- QR Code Display Section -->
+        <div class="card result-card hidden" id="qrResult">
+            <h3>Hello Komsay!</h3>
+            <div id="styled-qrcode">
+                <!-- qrcode.js canvas will load here -->
+                <!-- Explicit HTML overlay icon so html2canvas can capture it -->
+                <div class="qr-center-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="info-display">
+                <div class="info-name" id="displayName">---</div>
+                <div class="info-details"><span id="displayCourse">---</span> | Year <span id="displayYear">---</span> - <span id="displaySection">---</span></div>
+            </div>
+
+            <button type="button" class="download-btn" id="downloadBtn">Download Image</button>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('enterAppBtn').addEventListener('click', function() {
+            const intro = document.getElementById('introScreen');
+            intro.classList.add('fade-out');
+        });
+
+        function generateStyledQr(data) {
+            const container = document.getElementById('styled-qrcode');
+            
+            // Tanggalin muna ang canvas lang habang naiiwan ang icon overlay
+            const existingCanvas = container.querySelector('canvas');
+            if(existingCanvas) existingCanvas.remove();
+
+            new QRCode(container, {
+                text: data,
+                width: 190, 
+                height: 190,
+                colorDark : "#4f46e5",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+
+            // Siguraduhing laging nasa ibabaw ng canvas ang icon overlay
+            const iconOverlay = container.querySelector('.qr-center-icon');
+            if(iconOverlay) {
+                container.appendChild(iconOverlay);
+            }
+        }
+
+        document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const studentId = document.getElementById('studentId').value.trim();
+            const name = document.getElementById('name').value.trim().toUpperCase();
+            const course = document.getElementById('course').value.trim();
+            const year = document.getElementById('year').value.trim();
+            const section = document.getElementById('section').value.trim();
+
+            if(!studentId || !name || !course || !year || !section) {
+                alert("Punan ang lahat ng detalye.");
+                return;
+            }
+
+            const logData = {
+                id: studentId,
+                name: name,
+                course: course,
+                year: year,
+                section: section,
+                timestamp: new Date().toLocaleString()
+            };
+
+            let existingLogs = JSON.parse(localStorage.getItem('qr_activity_logs')) || [];
+            existingLogs.push(logData);
+            localStorage.setItem('qr_activity_logs', JSON.stringify(existingLogs));
+
+            const qrPayload = JSON.stringify({
+                id: studentId,
+                n: name,
+                c: course,
+                y: year,
+                s: section,
+                t: new Date().toISOString()
+            });
+
+            generateStyledQr(qrPayload);
+
+            document.getElementById('displayName').innerText = name;
+            document.getElementById('displayCourse').innerText = course;
+            document.getElementById('displayYear').innerText = year;
+            document.getElementById('displaySection').innerText = section;
+
+            const resultCard = document.getElementById('qrResult');
+            resultCard.classList.remove('hidden');
+            
+            resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        });
+
+        document.getElementById('downloadBtn').addEventListener('click', function() {
+            const name = document.getElementById('name').value.trim().toUpperCase() || "Attendance";
+            const card = document.getElementById('qrResult');
+            const downloadBtn = document.getElementById('downloadBtn');
+
+            downloadBtn.style.display = 'none';
+
+            html2canvas(card, {
+                scale: 2,
+                useCORS: true,
+                allowTaint: true,
+                backgroundColor: "#ffffff",
+                logging: false
+            }).then(canvas => {
+                downloadBtn.style.display = 'block';
+
+                const image = canvas.toDataURL("image/png", 1.0);
+                const link = document.createElement('a');
+                link.href = image;
+                link.download = `QR_${name.replace(/[\s,]+/g, '_')}.png`;
+                
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }).catch(err => {
+                alert("Nagkaroon ng error sa pag-download. Subukan i-screenshot ang QR code.");
+                downloadBtn.style.display = 'block';
+                console.error(err);
+            });
+        });
+    </script>
+</body>
+</html>
